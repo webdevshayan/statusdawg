@@ -1,6 +1,6 @@
 name: wire-vercel-env
 # One-time runtime env wiring: pushes the repo's deployment secrets into the
-# Vercel project's production environment. Idempotent (--force upsert).
+# Vercel project's production environment (idempotent, --force upsert).
 # Secret values are never echoed.
 on:
   workflow_dispatch:
@@ -13,27 +13,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      SRC_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      SRC_DATABASE_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+      SRC_AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+      SRC_CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SRC_OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
     steps:
       - name: Install Vercel CLI
         run: npm install -g vercel@latest
-      - name: Wire production env vars (TURSO_DATABASE_URL TURSO_AUTH_TOKEN OPENROUTER_API_KEY CRON_SECRET)
-        env:
-            TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
-            TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
-      AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
-      CRON_SECRET: ${{ secrets.CRON_SECRET }}
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-            OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-            CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      - name: Wire production env vars
         run: |
           set -euo pipefail
-          # App reads DATABASE_URL + DATABASE_AUTH_TOKEN; wire them from the Turso secrets
-          printf '%s' "$TURSO_DATABASE_URL" | vercel env add DATABASE_URL production --force --token="${{ secrets.VERCEL_TOKEN }}" || true
-          printf '%s' "$TURSO_AUTH_TOKEN" | vercel env add DATABASE_AUTH_TOKEN production --force --token="${{ secrets.VERCEL_TOKEN }}" || true
-          for NAME in TURSO_DATABASE_URL TURSO_AUTH_TOKEN AUTH_SECRET CRON_SECRET OPENROUTER_API_KEY OPENROUTER_API_KEY CRON_SECRET; do
-            printf '%s' "${!NAME}" | vercel env add "$NAME" production --force --token="${{ secrets.VERCEL_TOKEN }}" || true
-          done
-          echo "env wired"
+          wire() {
+            local target="$1" src="$2"
+            printf '%s' "${!src}" | vercel env add "$target" production --force --token="$VERCEL_TOKEN"
+            echo "wired $target"
+          }
+          wire DATABASE_URL SRC_DATABASE_URL
+          wire DATABASE_AUTH_TOKEN SRC_DATABASE_AUTH_TOKEN
+          wire AUTH_SECRET SRC_AUTH_SECRET
+          wire CRON_SECRET SRC_CRON_SECRET
+          wire OPENROUTER_API_KEY SRC_OPENROUTER_API_KEY
+          echo "env wiring complete"
