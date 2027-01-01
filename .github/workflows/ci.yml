@@ -1,0 +1,30 @@
+name: ci
+
+# Gate for every PR and push to main: Vitest suite (file-DB), build (tsc strict),
+# lint. Stays under 5 minutes — no network-dependent tests (the one real-LLM
+# integration test is gated on key presence and skipped in CI).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DATABASE_URL: file:./local-ci.db
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        run: npm install
+      - name: Tests (vitest)
+        run: npx vitest run --passWithNoTests
+      - name: Build (includes tsc strict)
+        run: npm run build
+      - name: Lint
+        run: npm run lint --if-present
