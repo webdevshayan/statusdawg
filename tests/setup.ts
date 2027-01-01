@@ -27,17 +27,19 @@ const tmpDir = '/tmp/statusdawg-tests';
 mkdirSync(tmpDir, { recursive: true });
 const dbPath = path.join(tmpDir, `test-${process.pid}-${randomBytes(4).toString('hex')}.db`);
 
-process.env.NODE_ENV = 'test';
-process.env.DATABASE_URL = `file:${dbPath}`;
-if (!process.env.AUTH_SECRET) process.env.AUTH_SECRET = 'x'.repeat(64);
-if (!process.env.CRON_SECRET) process.env.CRON_SECRET = 'cron-secret-test-0123456789';
+Object.assign(process.env, {
+  NODE_ENV: 'test',
+  DATABASE_URL: `file:${dbPath}`,
+  AUTH_SECRET: process.env.AUTH_SECRET ?? 'x'.repeat(64),
+  CRON_SECRET: process.env.CRON_SECRET ?? 'cron-secret-test-0123456789',
+});
 
 // Apply migrations to the env-backed DB so route handlers (which resolve
 // the DB from DATABASE_URL) see the full schema. Idempotent via journal.
 const { createClient } = await import('@libsql/client');
 const { migrateUp } = await import('../src/lib/db/migrate');
 {
-  const client = createClient({ url: process.env.DATABASE_URL });
+  const client = createClient({ url: process.env.DATABASE_URL ?? 'file:/tmp/statusdawg-tests/setup-fallback.db' });
   await client.execute('PRAGMA foreign_keys = ON;');
   await migrateUp(client, path.resolve(process.cwd(), 'drizzle'));
   client.close();

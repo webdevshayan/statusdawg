@@ -60,7 +60,7 @@ export function authedRequest(
 
 /** HMAC session token for a uid (mirrors src/lib/auth/session). */
 export function createSessionFor(uid: string): string {
-  return createSessionToken(uid, process.env.AUTH_SECRET);
+  return createSessionToken(uid, process.env.AUTH_SECRET ?? '');
 }
 
 /** Seed a user directly and return its id. */

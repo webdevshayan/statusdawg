@@ -1,0 +1,12 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`allowlisted markdown survives > rendered fixture snapshot (CI goldens) 1`] = `
+"<p><strong>Incident report</strong></p>
+<p>API returned 503 on 4 checks between 06:40 and 06:52 UTC.</p>
+<ul>
+<li>first failure: 06:40</li>
+<li>recovered: 06:52</li>
+</ul>
+<p><a href="https://status.example.com/acme" rel="nofollow noopener">dashboard</a></p>
+"
+`;
