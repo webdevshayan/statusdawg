@@ -36,5 +36,6 @@
     "tailwindcss": "^4.1.0",
     "typescript": "^5.8.0",
     "vitest": "^3.2.0"
-  }
+  },
+  "author": "Shayan Ali <webdevshayan@gmail.com>"
 }
