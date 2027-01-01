@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { errorMessageFromResponse, GENERIC_ERROR_MESSAGE } from '@/lib/http/errorMessage';
 
 /** Create a status page (POST /api/pages). */
 export default function PageCreateForm() {
@@ -22,13 +23,16 @@ export default function PageCreateForm() {
         body: JSON.stringify({ name, slug }),
       });
       if (!res.ok) {
-        const data = (await res.json()) as { error?: { message?: string } };
-        setError(data.error?.message ?? 'Something went wrong.');
+        // Safe parse: works for JSON envelopes, empty bodies and HTML pages.
+        setError(await errorMessageFromResponse(res));
         return;
       }
       setName('');
       setSlug('');
       router.refresh();
+    } catch {
+      // fetch itself throws on network failure — surface it, never crash.
+      setError(GENERIC_ERROR_MESSAGE);
     } finally {
       setBusy(false);
     }

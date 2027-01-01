@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { errorMessageFromResponse, GENERIC_ERROR_MESSAGE } from '@/lib/http/errorMessage';
 
 /** Shared client form for /login and /register (posts to the auth API). */
 export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
@@ -22,11 +23,14 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         body: JSON.stringify({ email, password }),
       });
       if (!res.ok) {
-        const data = (await res.json()) as { error?: { message?: string } };
-        setError(data.error?.message ?? 'Something went wrong.');
+        // Safe parse: works for JSON envelopes, empty bodies and HTML pages.
+        setError(await errorMessageFromResponse(res));
         return;
       }
       router.push('/dashboard');
+    } catch {
+      // fetch itself throws on network failure — surface it, never crash.
+      setError(GENERIC_ERROR_MESSAGE);
     } finally {
       setBusy(false);
     }
