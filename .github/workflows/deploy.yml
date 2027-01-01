@@ -1,6 +1,7 @@
 name: deploy
 # Auto-deploy to Vercel on every change to main ONLY (deploy policy).
-# Next.js builds remotely on Vercel — no local build step needed.
+# Drizzle migrations run against the production Turso DB BEFORE deploying —
+# found missing by the QA verification round (prod DB had zero tables).
 on:
   push:
     branches: [main]
@@ -10,16 +11,23 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      DATABASE_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Run migrations (production DB)
+        run: npm run db:migrate
       - name: Install Vercel CLI
         run: npm install -g vercel@latest
       - name: Deploy to production
-        run: vercel deploy --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: vercel deploy --prod --yes --token=$VERCEL_TOKEN
