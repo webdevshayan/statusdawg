@@ -3,12 +3,19 @@
  * - checks older than 90 days deleted (strictly older; 90d boundary kept);
  * - hard cap 100k rows per component, oldest beyond cap removed;
  * - alerts older than 180 days deleted (by created_at);
+ * - unverified subscribers older than 30 days deleted (QA MED-unbounded:
+ *   they can never receive alerts and their verify links expired after 24h);
+ * - incidents are NOT pruned — deliberate slow-growth decision (one row per
+ *   incident, minutes-to-days apart; historical records back the public
+ *   status page), see contracts/data.md;
  * - every failure is logged and reported, never thrown into the tick.
  */
 import type { Client } from '@libsql/client';
 
 export const CHECKS_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 export const ALERTS_RETENTION_MS = 180 * 24 * 60 * 60 * 1000;
+/** Unverified subscribers beyond this age are swept from the prune step. */
+export const SUBSCRIBERS_UNVERIFIED_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export const MAX_CHECKS_PER_COMPONENT = 100_000;
 
 export interface PruneResult {
@@ -73,6 +80,15 @@ export async function runPrune(
       args: [nowMs - ALERTS_RETENTION_MS],
     });
     pruned += Number(oldAlerts.rowsAffected);
+
+    // Dead unverified subscribers: verified_at IS NULL and never will be
+    // (their single-use verify link expired after 24h). Verified
+    // subscribers are kept — explicit consent, real data (QA MED-unbounded).
+    const staleSubscribers = await client.execute({
+      sql: 'DELETE FROM subscribers WHERE verified_at IS NULL AND created_at < ?',
+      args: [nowMs - SUBSCRIBERS_UNVERIFIED_RETENTION_MS],
+    });
+    pruned += Number(staleSubscribers.rowsAffected);
     return { prunedRows: pruned, error: null };
   } catch (err) {
     // Prune failure is logged and does not fail the check tick (data.md).
