@@ -15,7 +15,7 @@ const config = [
     },
   },
   {
-    files: ['scripts/**', 'tests/**', 'src/lib/llm/summary.ts', 'src/lib/db/retention.ts', 'src/lib/subscribe/service.ts', 'src/lib/http/envelope.ts'],
+    files: ['scripts/**', 'tests/**', 'src/lib/llm/summary.ts', 'src/lib/db/retention.ts', 'src/lib/subscribe/service.ts', 'src/lib/http/envelope.ts', 'src/app/sitemap.ts'],
     rules: {
       'no-console': 'off',
     },

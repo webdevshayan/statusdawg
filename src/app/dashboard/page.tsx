@@ -5,11 +5,10 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { desc, eq } from 'drizzle-orm';
 import { getDb } from '@/lib/db/client';
-import { components, pages } from '@/lib/db/schema';
 import { getEnv } from '@/lib/env';
 import { verifySessionToken } from '@/lib/auth/session';
+import { listUserPages, listUserComponents } from '@/lib/dashboard/data';
 import PageCreateForm from '../_components/PageCreateForm';
 import PageActions from '../_components/PageActions';
 import ComponentCreateForm from '../_components/ComponentCreateForm';
@@ -23,14 +22,10 @@ export default async function DashboardPage() {
   if (!session) redirect('/login');
 
   const db = getDb();
-  const myPages = await db
-    .select({ id: pages.id, name: pages.name, slug: pages.slug })
-    .from(pages)
-    .where(eq(pages.userId, session.uid))
-    .orderBy(desc(pages.createdAt));
-  const comps = await db
-    .select({ id: components.id, pageId: components.pageId, name: components.name, checkUrl: components.checkUrl, lastStatus: components.lastStatus })
-    .from(components);
+  const [myPages, comps] = await Promise.all([
+    listUserPages(db, session.uid),
+    listUserComponents(db, session.uid),
+  ]);
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10">
