@@ -86,6 +86,12 @@ Unique `(incident_id, subscriber_id, event)` — idempotent re-dispatch.
   rows with `checked_at < now − 90d`. Hard cap 100k rows per component; when
   exceeded, the oldest rows beyond the cap are deleted in the same step.
 - `alerts`: keep 180 days, same prune step.
+- `subscribers`: unverified rows (`verified_at IS NULL`) older than 30 days
+  deleted in the same prune step (they can never receive alerts and their
+  verify links expired after 24h). Verified subscribers are kept.
+- `incidents`: kept indefinitely — deliberate slow-growth decision (one row
+  per incident, minutes-to-days apart; historical records back the public
+  status page).
 Test gates:
 - Seed rows at ages 89d / 90d / 91d → only the 91d row is pruned (boundary kept).
 - Component with 100,005 rows → 100,000 remain, oldest 5 removed.
