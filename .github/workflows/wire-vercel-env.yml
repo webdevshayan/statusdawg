@@ -23,11 +23,17 @@ jobs:
         env:
             TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
             TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+      AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
             OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
             CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -euo pipefail
-          for NAME in TURSO_DATABASE_URL TURSO_AUTH_TOKEN OPENROUTER_API_KEY CRON_SECRET; do
+          # App reads DATABASE_URL + DATABASE_AUTH_TOKEN; wire them from the Turso secrets
+          printf '%s' "$TURSO_DATABASE_URL" | vercel env add DATABASE_URL production --force --token="${{ secrets.VERCEL_TOKEN }}" || true
+          printf '%s' "$TURSO_AUTH_TOKEN" | vercel env add DATABASE_AUTH_TOKEN production --force --token="${{ secrets.VERCEL_TOKEN }}" || true
+          for NAME in TURSO_DATABASE_URL TURSO_AUTH_TOKEN AUTH_SECRET CRON_SECRET OPENROUTER_API_KEY OPENROUTER_API_KEY CRON_SECRET; do
             printf '%s' "${!NAME}" | vercel env add "$NAME" production --force --token="${{ secrets.VERCEL_TOKEN }}" || true
           done
           echo "env wired"
