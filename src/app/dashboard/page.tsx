@@ -9,7 +9,7 @@ import { desc, eq } from 'drizzle-orm';
 import { getDb } from '@/lib/db/client';
 import { components, pages } from '@/lib/db/schema';
 import { getEnv } from '@/lib/env';
-import { parseCookies, verifySessionToken } from '@/lib/auth/session';
+import { verifySessionToken } from '@/lib/auth/session';
 import PageCreateForm from '../_components/PageCreateForm';
 import PageActions from '../_components/PageActions';
 import ComponentCreateForm from '../_components/ComponentCreateForm';

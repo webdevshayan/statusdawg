@@ -10,6 +10,7 @@ import { components, checks } from '../db/schema.ts';
 import { enforceCheckCap } from '../db/retention.ts';
 import { newId } from '../ids.ts';
 import { runGuardedCheck, type CheckTransport, type CheckOutcome } from '../ssrf/fetcher.ts';
+import type { DnsResolver } from '../ssrf/resolver.ts';
 
 /** Minimum interval between checks of one component (ADR-005). */
 export const CHECK_MIN_INTERVAL_MS = 45_000;
@@ -77,6 +78,8 @@ export async function recordCheck(
 
 export interface CheckDeps {
   transport?: CheckTransport;
+  /** Injectable DNS resolver (tests simulate public/private records). */
+  resolve?: DnsResolver;
 }
 
 /** Run + record one check for a component at time nowMs. */
@@ -86,7 +89,7 @@ export async function checkComponent(
   nowMs: number,
   deps: CheckDeps = {},
 ): Promise<RecordedCheck> {
-  const outcome = await runGuardedCheck(component.checkUrl, { transport: deps.transport });
+  const outcome = await runGuardedCheck(component.checkUrl, { transport: deps.transport, resolve: deps.resolve });
   await recordCheck(db, component.id, outcome, nowMs);
   return { componentId: component.id, outcome, checkedAt: nowMs };
 }

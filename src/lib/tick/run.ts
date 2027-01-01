@@ -11,6 +11,7 @@ import { defaultAlertProvider, type AlertProvider } from '../alerts/provider.ts'
 import { dispatchIncidentAlerts } from '../alerts/dispatch.ts';
 import { checkComponent, selectDueComponents } from '../checks/engine.ts';
 import type { CheckTransport } from '../ssrf/fetcher.ts';
+import type { DnsResolver } from '../ssrf/resolver.ts';
 import { applyIncidentMachine } from '../incidents/service.ts';
 import { buildSummaryInput, writeSummaryOnce } from './summary-input.ts';
 import type { LlmClient } from '../llm/client.ts';
@@ -19,6 +20,7 @@ import { getEnv } from '../env.ts';
 
 export interface TickDeps {
   transport?: CheckTransport;
+  resolve?: DnsResolver;
   llm?: LlmClient | null;
   provider?: AlertProvider;
   /** Override the prune step (tests: inject failure without touching DB). */
@@ -59,7 +61,7 @@ export async function runTick(db: Db, nowMs: number, deps: TickDeps = {}): Promi
 
   for (const component of due) {
     result.checked += 1;
-    const recorded = await checkComponent(db, component, nowMs, { transport: deps.transport });
+    await checkComponent(db, component, nowMs, { transport: deps.transport, resolve: deps.resolve });
     const transition = await applyIncidentMachine(db, component.id);
     if (transition.openedIncidentId) {
       result.incidentsOpened += 1;

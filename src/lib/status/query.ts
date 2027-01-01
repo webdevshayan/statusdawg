@@ -146,3 +146,26 @@ async function loadIncidents(db: Db, pageId: string, since: number): Promise<Sta
   }
   return out.sort((a, b) => b.startedAt - a.startedAt).slice(0, 20);
 }
+
+/** Map the internal camelCase snapshot to the exact contracts/api.md wire shape. */
+export function toApiShape(snapshot: StatusSnapshot) {
+  return {
+    slug: snapshot.slug,
+    page_name: snapshot.pageName,
+    overall: snapshot.overall,
+    components: snapshot.components.map((c) => ({
+      name: c.name,
+      status: c.status,
+      last_checked_at: c.lastCheckedAt,
+      uptime_30d: c.uptime30d,
+      open_incident_since: c.openIncidentSince,
+    })),
+    incidents: snapshot.incidents.map((i) => ({
+      component: i.componentName,
+      started_at: i.startedAt,
+      resolved_at: i.resolvedAt,
+      summary_md: i.summaryMd,
+    })),
+    generated_at: snapshot.generatedAt,
+  };
+}

@@ -14,11 +14,12 @@ const ALLOWED_TAGS = ['p', 'br', 'strong', 'em', 'code', 'pre', 'ul', 'ol', 'li'
 
 const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: ALLOWED_TAGS,
-  allowedAttributes: { a: ['href'] },
+  // `rel` is force-set by the transform below and must be allowed to survive.
+  allowedAttributes: { a: ['href', 'rel'] },
   allowedSchemes: ['http', 'https'],
   allowedSchemesByTag: { a: ['http', 'https'] },
   transformTags: {
-    a: sanitizeHtml.simpleTransform('a', { rel: 'nofollow noopener' }),
+    a: (tagName, attribs) => ({ tagName: 'a', attribs: { ...attribs, rel: 'nofollow noopener' } }),
   },
   // script/style content is dropped entirely, not escaped as text.
   nonTextTags: ['style', 'script', 'textarea', 'option', 'noscript', 'iframe', 'object'],

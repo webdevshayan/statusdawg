@@ -41,10 +41,11 @@ export function evaluateMachine(rows: CheckRow[], hasOpenIncident: boolean): Mac
     return { kind: 'open', startedAt: firstFailure.checkedAt };
   }
   if (hasOpenIncident && consecutive.ok >= CONSECUTIVE_THRESHOLD) {
-    // resolved_at = moment recovery was confirmed (3rd success).
-    const confirmedSuccess = rows[consecutive.ok - 1];
-    if (!confirmedSuccess) return { kind: 'none' };
-    return { kind: 'resolve', resolvedAt: confirmedSuccess.checkedAt };
+    // resolved_at = moment recovery was CONFIRMED: the 3rd chronological
+    // success of the run (index run-3 in newest-first order).
+    const confirmed = rows[consecutive.ok - CONSECUTIVE_THRESHOLD];
+    if (!confirmed) return { kind: 'none' };
+    return { kind: 'resolve', resolvedAt: confirmed.checkedAt };
   }
   return { kind: 'none' };
 }

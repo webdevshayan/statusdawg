@@ -17,7 +17,8 @@ export async function GET(request: Request): Promise<Response> {
   const requestId = newRequestId();
   const auth = authenticate(request, requestId);
   if (!auth) return apiError('unauthorized', 'Authentication required.', requestId);
-  rateLimitCrud(auth.userId, requestId);
+  const limited = rateLimitCrud(auth.userId, requestId);
+  if (limited) return limited;
 
   const db = getDb();
   const rows = await db

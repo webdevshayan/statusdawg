@@ -26,7 +26,7 @@ export interface AlertProvider {
 export class PendingProvider implements AlertProvider {
   readonly name = 'pending' as const;
 
-  async send(_message: AlertMessage): Promise<AlertSendResult> {
+  async send(): Promise<AlertSendResult> {
     // Persisted pending state; nothing to throw. Rows keep alerted_at null.
     return 'pending';
   }

@@ -71,7 +71,10 @@ export async function runGuardedCheck(
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const validated = await validateCheckUrl(current, resolve);
     if (!validated.ok) {
-      return outcome(state.statusCode, Date.now() - started, validated.reason);
+      // security.md rule 6: blocklist/DNS failures (at ANY hop, including a
+      // redirect into a blocked range) record status_code null — the check
+      // never produced a final HTTP response.
+      return outcome(null, Date.now() - started, validated.reason);
     }
     state = { statusCode: state.statusCode, hops: hop };
     let response: TransportResponse;

@@ -4,7 +4,6 @@
 import { eq } from 'drizzle-orm';
 import { getDb } from '@/lib/db/client';
 import { users } from '@/lib/db/schema';
-import { getEnv } from '@/lib/env';
 import { apiError, newRequestId } from '@/lib/http/envelope';
 import { authenticate } from '@/lib/auth/guard';
 

@@ -46,7 +46,9 @@ function userPrompt(input: SummaryInput): string {
 }
 
 export interface SummaryDeps {
-  llm?: LlmClient;
+  /** undefined = auto (env-configured client); null = no LLM (template);
+   *  a client = use it (tests). */
+  llm?: LlmClient | null;
   /** Absolute time budget for ALL LLM work, ms (<= 10000). */
   budgetMs?: number;
 }
@@ -74,7 +76,7 @@ export async function generateSummary(
     summaryMd: templateSummary(input),
     source: 'template',
   });
-  const llm = deps.llm ?? defaultLlmClient();
+  const llm = deps.llm === undefined ? defaultLlmClient() : deps.llm;
   if (!llm) return fallback();
 
   const messages: LlmMessage[] = [

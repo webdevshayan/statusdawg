@@ -65,7 +65,7 @@ function expandV6(address: string): bigint {
     if (Number.isNaN(value) || value < 0 || value > 0xffff || !/^[0-9a-f]{1,4}$/.test(group)) {
       throw new Error(`invalid IPv6: ${address}`);
     }
-    out = (out << 8n) | BigInt(value);
+    out = (out << 16n) | BigInt(value);
   }
   return out;
 }
