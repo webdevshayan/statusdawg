@@ -3,15 +3,50 @@
  * recent check history, sanitized incident summaries. Server-rendered; the
  * CSP and cache headers for /status/* live in next.config.ts.
  */
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getDb } from '@/lib/db/client';
-import { buildStatusSnapshot, type StatusSnapshot } from '@/lib/status/query';
+import { buildStatusSnapshot, findPageBySlug, type StatusSnapshot } from '@/lib/status/query';
 import { renderSummaryHtml } from '@/lib/md/render';
+import { absoluteUrl } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 
 interface Props {
   params: Promise<{ slug: string }>;
+}
+
+/**
+ * Per-page SEO metadata (QA HIGH-SEO): title/description from the page name,
+ * canonical URL, Open Graph. Unknown slugs get a noindex title so the 404
+ * never enters a search index. Runs at request time only (dynamic page).
+ */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const page = await findPageBySlug(getDb(), slug);
+  if (!page) {
+    return {
+      title: 'Status page not found — StatusDawg',
+      robots: { index: false, follow: false },
+    };
+  }
+  const title = `${page.name} — Status — StatusDawg`;
+  const description =
+    `Current status, 30-day uptime and recent incidents for ${page.name} ` +
+    '— powered by StatusDawg.';
+  const canonical = absoluteUrl(`/status/${page.slug}`);
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: 'StatusDawg',
+      type: 'website',
+    },
+  };
 }
 
 export default async function StatusPage({ params }: Props) {

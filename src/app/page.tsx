@@ -1,6 +1,20 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { absoluteUrl } from '@/lib/site';
 
 /** Marketing landing page. */
+export const metadata: Metadata = {
+  alternates: { canonical: absoluteUrl('/') },
+  openGraph: {
+    title: 'StatusDawg — free status pages with AI incident summaries',
+    description:
+      'Free status pages: uptime checks, AI-written incident summaries, subscriber alerts.',
+    url: absoluteUrl('/'),
+    siteName: 'StatusDawg',
+    type: 'website',
+  },
+};
+
 export default function LandingPage() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-20">
