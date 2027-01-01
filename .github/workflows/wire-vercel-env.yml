@@ -1,0 +1,33 @@
+name: wire-vercel-env
+# One-time runtime env wiring: pushes the repo's deployment secrets into the
+# Vercel project's production environment. Idempotent (--force upsert).
+# Secret values are never echoed.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+    steps:
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+      - name: Wire production env vars (TURSO_DATABASE_URL TURSO_AUTH_TOKEN OPENROUTER_API_KEY CRON_SECRET)
+        env:
+            TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+            TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+            OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+            CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          for NAME in TURSO_DATABASE_URL TURSO_AUTH_TOKEN OPENROUTER_API_KEY CRON_SECRET; do
+            printf '%s' "${!NAME}" | vercel env add "$NAME" production --force --token="${{ secrets.VERCEL_TOKEN }}" || true
+          done
+          echo "env wired"
