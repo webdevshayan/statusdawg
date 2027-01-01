@@ -7,7 +7,7 @@
  * database through getDb() (env-backed singleton), like production.
  */
 import { describe, it, expect } from 'vitest';
-import { createClient, type Client } from '@libsql/client';
+import { createClient } from '@libsql/client';
 import { generateMetadata } from '../../src/app/status/[slug]/page';
 import { metadata as landingMetadata } from '../../src/app/page';
 import { siteUrl } from '../../src/lib/site';

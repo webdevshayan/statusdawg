@@ -6,7 +6,7 @@
  *    component count (<= 3 for checks/incidents; 5 total incl. page+comps).
  */
 import { describe, it, expect } from 'vitest';
-import { createClient, type Client } from '@libsql/client';
+import type { Client } from '@libsql/client';
 import { drizzle } from 'drizzle-orm/libsql';
 import { buildStatusSnapshot, findPageBySlug, toApiShape } from '../../src/lib/status/query';
 import * as schema from '../../src/lib/db/schema';
