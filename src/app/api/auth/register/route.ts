@@ -37,7 +37,16 @@ export async function POST(request: Request): Promise<Response> {
 
   const id = newId();
   const passwordHash = await hashPassword(password);
-  await db.insert(users).values({ id, email: normalized, passwordHash, createdAt: Date.now() });
+  try {
+    await db.insert(users).values({ id, email: normalized, passwordHash, createdAt: Date.now() });
+  } catch (err) {
+    // Concurrent duplicate: the unique index is the source of truth.
+    const code = (err as { code?: string })?.code ?? '';
+    if (code.startsWith('SQLITE_CONSTRAINT')) {
+      return apiError('conflict', 'That email cannot be registered.', requestId);
+    }
+    throw err;
+  }
   return Response.json(
     { id, email: normalized },
     {

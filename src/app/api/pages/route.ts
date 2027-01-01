@@ -49,7 +49,15 @@ export async function POST(request: Request): Promise<Response> {
   if (slugTaken.length > 0) return apiError('conflict', 'That slug is already taken.', requestId);
 
   const id = newId();
-  await db.insert(pages).values({ id, userId: auth.userId, name: trimmedName(name), slug, createdAt: Date.now() });
+  try {
+    await db.insert(pages).values({ id, userId: auth.userId, name: trimmedName(name), slug, createdAt: Date.now() });
+  } catch (err) {
+    const code = (err as { code?: string })?.code ?? '';
+    if (code.startsWith('SQLITE_CONSTRAINT')) {
+      return apiError('conflict', 'That slug is already taken.', requestId);
+    }
+    throw err;
+  }
   return Response.json({ id, name: trimmedName(name), slug }, { status: 201 });
 }
 
