@@ -167,10 +167,10 @@ describe('buildStatusSnapshot correctness (shape unchanged)', () => {
     expect(Object.keys(wire).sort()).toEqual(
       ['components', 'generated_at', 'incidents', 'overall', 'page_name', 'slug'],
     );
-    expect(Object.keys(wire.components[0]).sort()).toEqual(
+    expect(Object.keys(wire.components[0]!).sort()).toEqual(
       ['last_checked_at', 'name', 'open_incident_since', 'status', 'uptime_30d'],
     );
-    expect(Object.keys(wire.incidents[0]).sort()).toEqual(
+    expect(Object.keys(wire.incidents[0]!).sort()).toEqual(
       ['component', 'resolved_at', 'started_at', 'summary_md'],
     );
   });

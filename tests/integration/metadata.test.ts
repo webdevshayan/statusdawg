@@ -43,7 +43,7 @@ describe('status page generateMetadata', () => {
     expect(meta.openGraph?.title).toBe('Acme meta-acme — Status — StatusDawg');
     expect(meta.openGraph?.url).toBe(`${siteUrl()}/status/meta-acme`);
     expect(meta.openGraph?.siteName).toBe('StatusDawg');
-    expect(meta.openGraph?.type).toBe('website');
+    expect((meta.openGraph as { type?: string }).type).toBe('website');
   });
 
   it('marks unknown slugs noindex so 404s stay out of search indexes', async () => {
@@ -58,6 +58,6 @@ describe('landing page metadata', () => {
     expect(landingMetadata.alternates?.canonical).toBe(`${siteUrl()}/`);
     expect(landingMetadata.openGraph?.url).toBe(`${siteUrl()}/`);
     expect(landingMetadata.openGraph?.title).toContain('StatusDawg');
-    expect(landingMetadata.openGraph?.type).toBe('website');
+    expect((landingMetadata.openGraph as { type?: string }).type).toBe('website');
   });
 });
