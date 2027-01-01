@@ -4,7 +4,12 @@
  */
 import { describe, it, expect } from 'vitest';
 import { listUserPages, listUserComponents } from '../../src/lib/dashboard/data';
+import * as schema from '../../src/lib/db/schema';
+import { newId } from '../../src/lib/ids';
 import { createTestDb, seedPageAndComponent, seedUser, type TestDb } from '../helpers';
+
+const T0 = 1_780_000_000_000;
+const MIN = 60 * 1000;
 
 let db: TestDb | null = null;
 
@@ -29,13 +34,33 @@ describe('listUserComponents (ownership-scoped)', () => {
 
     expect(aliceComps).toHaveLength(2);
     expect(new Set(aliceComps.map((c) => c.pageId))).toEqual(new Set([alicePageA.pageId, alicePageB.pageId]));
-    expect(aliceComps.map((c) => c.name)).toEqual(['API A1', 'API A2']); // ordered by creation
 
     expect(bobComps).toHaveLength(1);
     expect(bobComps[0]!.pageId).toBe(bobPage.pageId);
     expect(bobComps[0]!.name).toBe('API B1');
     // Cross-tenant leak regression: Bob must never see Alice's components.
     expect(bobComps.every((c) => !aliceComps.some((a) => a.id === c.id))).toBe(true);
+  });
+
+  it('orders by creation time deterministically', async () => {
+    const testDb = await getTestDb();
+    const uid = await seedUser(testDb, 'order-dash@test.dev');
+    const pageId = newId(T0);
+    await testDb.insert(schema.pages).values({ id: pageId, userId: uid, name: 'Order', slug: 'order-page', createdAt: T0 });
+    for (let i = 0; i < 3; i += 1) {
+      await testDb.insert(schema.components).values({
+        id: newId(T0 + i),
+        pageId,
+        name: `C${i}`,
+        checkUrl: `http://c${i}.example/`,
+        lastStatus: null,
+        lastCheckedAt: null,
+        // Distinct creation times so the ordering assertion is stable.
+        createdAt: T0 + i * MIN,
+      });
+    }
+    const comps = await listUserComponents(testDb, uid);
+    expect(comps.map((c) => c.name)).toEqual(['C0', 'C1', 'C2']);
   });
 
   it('returns nothing for a user with no pages, and empty components for empty pages', async () => {
@@ -52,9 +77,11 @@ describe('listUserPages (ownership-scoped)', () => {
     const carol = await seedUser(testDb, 'carol-dash@test.dev');
     const dave = await seedUser(testDb, 'dave-dash@test.dev');
 
-    await seedPageAndComponent(testDb, carol, 'carol-old', 'API', 'http://old.example/');
-    await seedPageAndComponent(testDb, carol, 'carol-new', 'API', 'http://new.example/');
-    await seedPageAndComponent(testDb, dave, 'dave-page', 'API', 'http://dave.example/');
+    // Distinct createdAt values so "newest first" is deterministic even in a
+    // fast CI run (same-millisecond inserts would tie).
+    await testDb.insert(schema.pages).values({ id: newId(T0), userId: carol, name: 'Old', slug: 'carol-old', createdAt: T0 });
+    await testDb.insert(schema.pages).values({ id: newId(T0 + 1), userId: carol, name: 'New', slug: 'carol-new', createdAt: T0 + 5 * MIN });
+    await testDb.insert(schema.pages).values({ id: newId(T0 + 2), userId: dave, name: 'Dave', slug: 'dave-page', createdAt: T0 + 2 * MIN });
 
     const carolPages = await listUserPages(testDb, carol);
     expect(carolPages.map((p) => p.slug)).toEqual(['carol-new', 'carol-old']);
