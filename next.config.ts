@@ -20,11 +20,32 @@ const SECURITY_HEADERS = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
 ];
+
+/**
+ * App-wide CSP for landing/auth/dashboard routes (security-headers audit,
+ * 2027-01). Built from what those pages actually load: all scripts/CSS are
+ * same-origin /_next chunks; the App Router streams RSC flight data through
+ * INLINE <script> tags, so script-src needs 'unsafe-inline' (upgrade path:
+ * per-request nonces via middleware, then drop it). /status/* is deliberately
+ * NOT matched so the strict contract CSP (contracts/security.md §2) remains
+ * the only CSP on public status pages.
+ */
+const APP_CSP =
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; " +
+  "style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
+  "font-src 'self' data:; connect-src 'self'; base-uri 'self'; " +
+  "form-action 'self'; frame-ancestors 'self'; object-src 'none'";
 
 const nextConfig: NextConfig = {
   async headers() {
     return [
+      {
+        // CSP for everything except /status/* (see APP_CSP docstring).
+        source: '/((?!status).*)',
+        headers: [{ key: 'Content-Security-Policy', value: APP_CSP }],
+      },
       {
         // `:path*` matches zero or more segments, so this covers / too.
         source: '/:path*',
